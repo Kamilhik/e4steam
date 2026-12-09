@@ -43,7 +43,9 @@ def main():
     print('Version types:',json.dumps([r for r in kinds if r.get('id') in kind_ids]),flush=True)
     ids=[]
     for name in ['26.4','Fabric','Client','Server']:
-        rows=[r for r in versions if r.get('name')==name]
+        type_slug=('minecraft-'+plan['minecraft'].replace('.', '-')) if name==plan['minecraft'] else ('modloader' if name=='Fabric' else 'environment')
+        accepted_types={r['id'] for r in kinds if r.get('slug')==type_slug}
+        rows=[r for r in versions if r.get('name')==name and r.get('gameVersionTypeID') in accepted_types]
         if len(rows)!=1:raise RuntimeError('Required CurseForge tag unavailable or ambiguous: '+name)
         ids.append(rows[0]['id'])
     metadata={'changelog':plan['notes'],'changelogType':'markdown','displayName':'e4steam 0.3.9-26.4.1 — Fabric 26.4',

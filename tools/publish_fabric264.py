@@ -34,7 +34,13 @@ def main():
     token=os.environ['CURSEFORGE_API_TOKEN']
     versions=request('https://minecraft.curseforge.com/api/game/versions',token)
     if isinstance(versions,dict):versions=versions.get('data',versions.get('versions',[]))
-    print('Relevant CurseForge tags:', json.dumps([{k:r.get(k) for k in ['id','name','gameVersionTypeID']} for r in versions if str(r.get('name','')).startswith('26.')],ensure_ascii=True),flush=True)
+    kinds=request('https://minecraft.curseforge.com/api/game/version-types',token)
+    if isinstance(kinds,dict):kinds=kinds.get('data',kinds.get('types',[]))
+    wanted={'26.4','Fabric','Client','Server'}
+    relevant=[r for r in versions if r.get('name') in wanted]
+    kind_ids={r.get('gameVersionTypeID') for r in relevant}
+    print('Relevant version tags:',json.dumps(relevant),flush=True)
+    print('Version types:',json.dumps([r for r in kinds if r.get('id') in kind_ids]),flush=True)
     ids=[]
     for name in ['26.4','Fabric','Client','Server']:
         rows=[r for r in versions if r.get('name')==name]

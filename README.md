@@ -436,3 +436,6 @@ GSLT на серверном ПК не нужны.
 Created and maintained by **Kamilchik**. e4steam is an unofficial fork of
 [e4mc](https://github.com/vgskye/e4mc-minecraft-architectury), distributed under
 the [Apache License 2.0](LICENSE), and is not affiliated with Valve, Mojang, or Microsoft.
+
+
+Fabric 26.4: [Build and verification / Сборка и проверка](docs/MINECRAFT_26_4.md).

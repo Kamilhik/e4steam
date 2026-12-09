@@ -1,0 +1,30 @@
+name: Publish Fabric 26.4 to CurseForge
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: curseforge-release-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'Kamilhik/e4steam' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: curseforge-publish
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Publish verified Fabric 26.4 file
+        env:
+          CURSEFORGE_API_TOKEN: ${{ secrets.CURSEFORGE_API_TOKEN }}
+        run: python3 tools/publish_fabric264.py
+      - name: Preserve upload journal
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: curseforge-26.4-upload-journal
+          path: build/curseforge-26.4/upload-state.json
+          if-no-files-found: ignore
+          retention-days: 90

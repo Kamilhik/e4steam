@@ -1,0 +1,41 @@
+// Build 26.4 from the shared main tree and its version-specific API adapters.
+// Load matrix.init.gradle first when building Premium.
+// Select the release version explicitly with -Pmod_version=0.3.9-26.4.1.
+gradle.beforeProject { p ->
+    def output = System.getProperty('e4steam.free.output')
+    if (output) p.layout.buildDirectory.set(new File(output, p.name))
+    p.dependencies.components.withModule('net.minecraftforge:accesstransformers') {
+        allVariants { withDependencies { dependencies ->
+            dependencies.findAll { it.group == 'org.apache.logging.log4j' }.each { it.version { require('2.17.1') } }
+        } }
+    }
+    p.afterEvaluate {
+        if (p.name == 'common') {
+            def overlay = p.file('src/minecraft26.4/java')
+            def replaced = p.fileTree(overlay).files.collect { overlay.toPath().relativize(it.toPath()).toString().replace('\\', '/') } as Set
+            def roots = p.sourceSets.main.java.srcDirs.toList()
+            def premium = System.getProperty('e4steam.premium.home')
+            def premiumOverlay = premium ? new File(premium, 'compat-minecraft26.4/src/main/java') : null
+            if (premiumOverlay?.isDirectory()) replaced.addAll(p.fileTree(premiumOverlay).files.collect { premiumOverlay.toPath().relativize(it.toPath()).toString().replace('\\', '/') })
+            p.tasks.named('compileJava').configure {
+                setSource(p.files(roots.collect { dir -> p.fileTree(dir) { exclude replaced } }, p.fileTree(overlay)))
+                if (premiumOverlay?.isDirectory()) source(p.fileTree(premiumOverlay))
+                if (premium) source(new File(premium, 'src/main/java/dev/k2studio/e4steam/premium/address/WorldAddressSettings.java'))
+            }
+            p.tasks.named('processResources').configure {
+                exclude 'assets/e4steam_minecraft/icon.png'
+                doLast {
+                    p.copy { from p.file('src/minecraft26.4/resources'); into destinationDir }
+                }
+            }
+        }
+        if (p.name == 'fabric') {
+            p.tasks.named('patchModernMetadata').configure {
+                inputs.property('minecraft264Target', '26.4')
+                filesMatching('fabric.mod.json') { filter { line ->
+                    line.replace('>=26.1- <26.4-', '=26.4').replace('>=26.1 <=26.3', '=26.4')
+                } }
+            }
+        }
+    }
+}
